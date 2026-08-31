@@ -1,0 +1,31 @@
+version: 0.2
+
+phases:
+  build:
+    commands:
+      - echo "Updating Lambda function code..."
+      - zip lambda.zip lambda_function.py
+      - aws lambda update-function-code --function-name devops-canary-demo --zip-file fileb://lambda.zip
+
+      - echo "Publishing new Lambda version..."
+      - VERSION=$(aws lambda publish-version --function-name devops-canary-demo --query 'Version' --output text)
+
+      - echo "New Lambda version is $VERSION"
+
+      - echo "Creating AppSpec..."
+      - |
+        cat > appspec.yml <<EOF
+        version: 0.0
+        Resources:
+          - LambdaFunction:
+              Type: AWS::Lambda::Function
+              Properties:
+                Name: devops-canary-demo
+                Alias: Production
+                CurrentVersion: 6
+                TargetVersion: "$VERSION"
+        EOF
+
+artifacts:
+  files:
+    - appspec.yml
