@@ -13,6 +13,9 @@ phases:
       - echo "Updating Lambda function code..."
       - aws lambda update-function-code --function-name devops-canary-demo --zip-file fileb://lambda.zip
 
+      - echo "Waiting for Lambda update to complete..."
+      - aws lambda wait function-updated --function-name devops-canary-demo
+
       - echo "Publishing new Lambda version..."
       - TARGET_VERSION=$(aws lambda publish-version --function-name devops-canary-demo --query 'Version' --output text)
       - echo "New Lambda version is $TARGET_VERSION"
